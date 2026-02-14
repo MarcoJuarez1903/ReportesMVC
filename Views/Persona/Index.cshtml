@@ -1,0 +1,231 @@
+﻿@model List<ReportesMVC.Models.Persona>
+
+<div class="container mt-4">
+    <h2 class="mb-4">Listado de Personas</h2>
+
+    <div class="table-responsive">
+        <table id="tablaPersonas" class="table table-striped table-hover align-middle shadow-sm">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Apellido Paterno</th>
+                    <th>Apellido Materno</th>
+                    <th>Correo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr data-id="@item.IdPersona" style="cursor:pointer;">
+                        <td>@item.IdPersona</td>
+                        <td>@item.Nombre</td>
+                        <td>@item.ApPaterno</td>
+                        <td>@item.ApMaterno</td>
+                        <td>@item.Correo</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+<br />
+
+<div class="modal fade" id="personaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Persona</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <form id="personaForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="IdPersona" />
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" id="Nombre" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Apellido Paterno</label>
+                            <input type="text" id="ApPaterno" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Apellido Materno</label>
+                            <input type="text" id="ApMaterno" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Sexo</label>
+                            <select id="IdSexo" class="form-select"></select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Correo</label>
+                            <input type="email" id="Correo" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" id="TelefonoCelular1" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo Documento</label>
+                            <select id="IdTipoDocumento" class="form-select"></select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Número Identificación</label>
+                            <input type="text" id="NumeroIdentificacion" class="form-control">
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarPersona()">Guardar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+<script>
+    async function abrirModal(id) {
+
+        await cargarCombos();
+
+        try {
+            const response = await fetch(`/Persona/Obtener?id=${id}`);
+            if (!response.ok) throw new Error("No se pudo obtener la persona");
+
+            const data = await response.json();
+
+            document.getElementById("IdPersona").value = data.idPersona || "";
+            document.getElementById("Nombre").value = data.nombre || "";
+            document.getElementById("ApPaterno").value = data.apPaterno || "";
+            document.getElementById("ApMaterno").value = data.apMaterno || "";
+            document.getElementById("IdSexo").value = data.iidSexo || "";
+            document.getElementById("Correo").value = data.correo || "";
+            document.getElementById("TelefonoCelular1").value = data.telefonoCelular1 || "";
+            document.getElementById("IdTipoDocumento").value = data.iidTipoDocumento || "";
+            document.getElementById("NumeroIdentificacion").value = data.numeroIdentificacion || "";
+
+            // 👇 Crear modal dinámicamente cuando se necesite
+            const modalEl = document.getElementById('personaModal');
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+
+        } catch (error) {
+            console.error(error);
+            alert("Error al cargar la persona");
+        }
+    }
+
+    async function guardarPersona() {
+
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+        const persona = {
+            IdPersona: parseInt(document.getElementById("IdPersona").value) || 0,
+            Nombre: document.getElementById("Nombre").value,
+            ApPaterno: document.getElementById("ApPaterno").value,
+            ApMaterno: document.getElementById("ApMaterno").value,
+            IidSexo: parseInt(document.getElementById("IdSexo").value) || 0,
+            Correo: document.getElementById("Correo").value,
+            TelefonoCelular1: document.getElementById("TelefonoCelular1").value,
+            IidTipoDocumento: parseInt(document.getElementById("IdTipoDocumento").value) || 0,
+            NumeroIdentificacion: document.getElementById("NumeroIdentificacion").value
+        };
+
+        const response = await fetch('/Persona/Actualizar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': token
+            },
+            body: JSON.stringify(persona)
+        });
+
+        if (!response.ok) {
+            console.log(await response.text());
+            alert("Error al guardar");
+            return;
+        }
+
+        location.reload();
+    }
+
+
+    async function cargarCombos() {
+
+        const [sexosRes, tiposRes] = await Promise.all([
+            fetch('/Persona/ObtenerSexos'),
+            fetch('/Persona/ObtenerTiposDocumento')
+        ]);
+
+        const sexos = await sexosRes.json();
+        const tipos = await tiposRes.json();
+
+        const sexoSelect = document.getElementById("IdSexo");
+        const tipoSelect = document.getElementById("IdTipoDocumento");
+
+        sexoSelect.innerHTML = "";
+        tipoSelect.innerHTML = "";
+
+        sexos.forEach(s => {
+            const option = document.createElement("option");
+            option.value = s.iidSexo;
+            option.textContent = s.nombre;
+            sexoSelect.appendChild(option);
+        });
+
+        tipos.forEach(t => {
+            const option = document.createElement("option");
+            option.value = t.iidTipoDocumento;
+            option.textContent = t.nombre;
+            tipoSelect.appendChild(option);
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        new simpleDatatables.DataTable("#tablaPersonas", {
+            perPage: 10,
+            perPageSelect: [5, 10, 25, 50],
+            searchable: true,
+            sortable: true,
+            labels: {
+                placeholder: "Buscar...",
+                perPage: " registros por página",
+                noRows: "No hay registros",
+                info: "Mostrando {start} a {end} de {rows} registros"
+            }
+        });
+
+        // Evento doble click en filas
+        document.querySelector("#tablaPersonas tbody")
+            .addEventListener("dblclick", function (e) {
+
+                const fila = e.target.closest("tr");
+                if (!fila) return;
+
+                const id = fila.dataset.id;
+                if (id) {
+                    abrirModal(id);
+                }
+            });
+    });
+
+
+
+</script>

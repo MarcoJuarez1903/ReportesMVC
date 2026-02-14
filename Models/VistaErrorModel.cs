@@ -1,6 +1,6 @@
 namespace ReportesMVC.Models
 {
-	public class ErrorViewModel
+	public class VistaErrorModel
 	{
 		public string? RequestId { get; set; }
 
